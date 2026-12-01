@@ -57,6 +57,14 @@ The two teammates have each sat this script once. `P01` was checked on disk on 2
 
 No command, duration, or label changed after these two sittings. Neither sitter reported a step that should be rewritten.
 
+## Training set (SW-075)
+
+The card asks for at least eight people besides the team, a CSV for each, and a signed consent form. A second light and a mix of glasses are optional.
+
+Checked on disk on 1 December 2026. Eight outsiders sat once each: P03, P04, P05, P06, P07, P08, P09, and P10. Each file's `person_code` matches that code. Every file has the calibration, upright, forward lean, slouch, side lean, distance, and free steps. The distance step contains ruler values 40, 60, and 80. P04, P06, and P08 wore glasses. The other five did not. Light is `iyi` on all eight. A second light was not recorded. P01 and P02 also sat. They are the team, so they are not part of the eight.
+
+The CSVs are not in the repository. The signed consent forms stay with the team.
+
 ## After the session
 
 The operator checks that the file has rows, that step 6 contains 40, 60, and 80, and that the file contains no image. If the person stops or withdraws, that session file is deleted and is not used.
