@@ -6,6 +6,7 @@ import { useCamera } from './hooks/useCamera';
 import { useMediaPipe } from './hooks/useMediaPipe';
 import { useMetricsUpload } from './hooks/useMetricsUpload';
 import { useRecording } from './hooks/useRecording';
+import { POSTURE_TEXT, predictModel, ruleSentence } from './modelRunner';
 
 /**
  * SW-007 iskelet arayüzü ve SW-008 MediaPipe FPS / çıkarım ölçümü.
@@ -32,10 +33,7 @@ export function App() {
       ? { neckRatio, shoulderTilt, distanceCm, noseShoulderDrop }
       : null;
   const calibration = useCalibration(live, sample, frameSeq);
-  const recording = useRecording(
-    live,
-    live ? { neckRatio, shoulderTilt, distanceCm, noseShoulderDrop } : null,
-  );
+  const recording = useRecording(live, live ? { neckRatio, shoulderTilt, distanceCm, noseShoulderDrop } : null);
   const upload = useMetricsUpload(
     live,
     live && neckRatio != null && shoulderTilt != null && distanceCm != null
@@ -48,6 +46,15 @@ export function App() {
     void window.sitwise.getSettings().then(setSettings);
     return window.sitwise.onPausedChanged((p) => setSettings((s) => (s ? { ...s, paused: p } : s)));
   }, []);
+
+  const guess =
+    live && neckRatio != null && shoulderTilt != null && noseShoulderDrop != null && distanceCm != null
+      ? predictModel(neckRatio, shoulderTilt, noseShoulderDrop, distanceCm)
+      : null;
+  const rule =
+    live && neckRatio != null && shoulderTilt != null && noseShoulderDrop != null
+      ? ruleSentence(neckRatio, shoulderTilt, noseShoulderDrop, calibration.profile?.noseShoulderDropMean ?? null)
+      : null;
 
   const togglePause = async () => setSettings(await window.sitwise.setPaused(!paused));
   const toggleAutoStart = async () => settings && setSettings(await window.sitwise.setAutoStart(!settings.autoStart));
@@ -103,6 +110,12 @@ export function App() {
               <dd>{live && shoulderTilt != null ? shoulderTilt.toFixed(2) : '—'}</dd>
               <dt>Mesafe</dt>
               <dd>{live && distanceCm != null ? `${Math.round(distanceCm)} cm` : '—'}</dd>
+              <dt>Kural</dt>
+              <dd>{rule ?? '—'}</dd>
+              <dt>Model</dt>
+              <dd>{guess ? POSTURE_TEXT[guess.posture] : '—'}</dd>
+              <dt>Model mesafesi</dt>
+              <dd>{guess ? `${Math.round(guess.distanceCm)} cm` : '—'}</dd>
               <dt>Baş yüksekliği</dt>
               <dd>{live && noseShoulderDrop != null ? noseShoulderDrop.toFixed(2) : '—'}</dd>
               <dt>Göz</dt>

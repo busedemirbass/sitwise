@@ -13,5 +13,6 @@
     "isolatedModules": true,
     "types": []
   },
-  "include": ["src/renderer/src/**/*", "src/preload/*.d.ts", "src/shared/**/*"]
+  "include": ["src/renderer/src/**/*", "src/preload/*.d.ts", "src/shared/**/*"],
+  "exclude": ["src/renderer/src/**/*.test.ts"]
 }
