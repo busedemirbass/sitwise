@@ -305,3 +305,150 @@ textarea {
 code {
   font-size: 12px;
 }
+
+.live-kept {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dashboard {
+  margin: 24px auto;
+  width: min(960px, calc(100% - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: #23262b;
+}
+
+.dashboard-head,
+.hour-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dashboard h1 {
+  margin: 0;
+  font-size: 30px;
+}
+
+.dashboard-stats {
+  display: flex;
+  gap: 18px;
+}
+
+.score-card,
+.stat-grid article,
+.hour-card {
+  background: #fff;
+  border: 2px solid #c9c6bf;
+  border-radius: 20px;
+}
+
+.score-card {
+  width: 220px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.score-card strong {
+  font-size: 44px;
+  line-height: 1;
+}
+
+.score-card small {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.stat-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.stat-grid article {
+  border-radius: 16px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-grid strong {
+  font-size: 20px;
+}
+
+.hour-card {
+  padding: 14px 20px;
+}
+
+.legend {
+  display: flex;
+  gap: 14px;
+  font-size: 13px;
+}
+
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.hour-row {
+  display: flex;
+  gap: 10px;
+  height: 180px;
+  margin-top: 10px;
+}
+
+.hour {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+  font-size: 12px;
+}
+
+.hour-stack {
+  flex: 1;
+  display: flex;
+  flex-direction: column-reverse;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #d9d6cf;
+}
+
+.hour-stack .good,
+.swatch.good {
+  background: #2e8b57;
+}
+
+.hour-stack .watch,
+.swatch.watch {
+  background: #e3b04b;
+}
+
+.hour-stack .bad,
+.swatch.bad {
+  background: #c53d3d;
+}
+
+.hour-stack .empty,
+.swatch.empty {
+  background: #d9d6cf;
+}
