@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AppSettings } from '../../shared/ipc';
 import type { CalibrationSample } from './calibration';
 import { useCalibration } from './hooks/useCalibration';
@@ -6,7 +6,9 @@ import { useCamera } from './hooks/useCamera';
 import { useMediaPipe } from './hooks/useMediaPipe';
 import { useMetricsUpload } from './hooks/useMetricsUpload';
 import { useRecording } from './hooks/useRecording';
+import { emptyAlertMemory, observeAlert } from './alert';
 import { POSTURE_TEXT, predictModel, ruleSentence } from './modelRunner';
+import { POSTURE_ALERT_TEXT } from '../../shared/postureAlert';
 
 /**
  * SW-007 iskelet arayüzü ve SW-008 MediaPipe FPS / çıkarım ölçümü.
@@ -55,6 +57,22 @@ export function App() {
     live && neckRatio != null && shoulderTilt != null && noseShoulderDrop != null
       ? ruleSentence(neckRatio, shoulderTilt, noseShoulderDrop, calibration.profile?.noseShoulderDropMean ?? null)
       : null;
+  const alertsOn = live && calibration.phase !== 'running' && recording.phase !== 'running';
+  const alertMemory = useRef(emptyAlertMemory);
+  const [lastAlert, setLastAlert] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!alertsOn) {
+      alertMemory.current = emptyAlertMemory;
+      return;
+    }
+    if (!guess) return;
+    const decision = observeAlert(alertMemory.current, guess.posture, guess.probability, Date.now());
+    alertMemory.current = decision.memory;
+    if (!decision.notify) return;
+    setLastAlert(POSTURE_ALERT_TEXT[decision.notify]);
+    void window.sitwise.showPostureAlert(decision.notify);
+  }, [alertsOn, frameSeq, guess]);
 
   const togglePause = async () => setSettings(await window.sitwise.setPaused(!paused));
   const toggleAutoStart = async () => settings && setSettings(await window.sitwise.setAutoStart(!settings.autoStart));
@@ -114,6 +132,8 @@ export function App() {
               <dd>{rule ?? '—'}</dd>
               <dt>Model</dt>
               <dd>{guess ? POSTURE_TEXT[guess.posture] : '—'}</dd>
+              <dt>Son uyarı</dt>
+              <dd>{lastAlert ?? '—'}</dd>
               <dt>Model mesafesi</dt>
               <dd>{guess ? `${Math.round(guess.distanceCm)} cm` : '—'}</dd>
               <dt>Baş yüksekliği</dt>

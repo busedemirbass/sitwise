@@ -13,6 +13,8 @@ export type PostureLabel = 'dik' | 'one_egik' | 'kambur' | 'yana_yatik';
 
 export type ModelGuess = {
   posture: PostureLabel;
+  /** Share of the four class scores. 1 would mean the model is certain. */
+  probability: number;
   distanceCm: number;
 };
 
@@ -28,20 +30,23 @@ export function predictModel(
 ): ModelGuess {
   const raw = [neckRatio, shoulderTilt, noseShoulderDrop];
   const scaled = shippedModel.mean.map((center, index) => (raw[index] - center) / shippedModel.scale[index]);
-  let best = 0;
-  let bestScore = Number.NEGATIVE_INFINITY;
-  for (let row = 0; row < shippedModel.classes.length; row += 1) {
+  const scores = shippedModel.classes.map((_label, row) => {
     let score = shippedModel.intercept[row];
     for (let index = 0; index < scaled.length; index += 1) {
       score += shippedModel.coef[row][index] * scaled[index];
     }
-    if (score > bestScore) {
-      best = row;
-      bestScore = score;
-    }
+    return score;
+  });
+  let best = 0;
+  for (let row = 1; row < scores.length; row += 1) {
+    if (scores[row] > scores[best]) best = row;
   }
+  const peak = Math.max(...scores);
+  const weights = scores.map((score) => Math.exp(score - peak));
+  const probability = weights[best] / weights.reduce((sum, weight) => sum + weight, 0);
   return {
     posture: shippedModel.classes[best],
+    probability,
     distanceCm: shippedModel.distanceCoef * distanceCm + shippedModel.distanceIntercept,
   };
 }

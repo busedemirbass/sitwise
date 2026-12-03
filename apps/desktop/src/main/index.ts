@@ -18,11 +18,13 @@ import {
   systemPreferences,
   Tray,
   Menu,
+  Notification,
 } from 'electron';
 import { join, normalize, relative, resolve, sep } from 'node:path';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { IPC, type AppSettings } from '../shared/ipc';
+import { isPostureAlertKind, POSTURE_ALERT_TEXT } from '../shared/postureAlert';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 
@@ -267,12 +269,22 @@ function deleteRecording(filename: unknown): void {
   if (existsSync(filePath)) rmSync(filePath);
 }
 
+function showPostureAlert(kind: unknown): void {
+  if (!isPostureAlertKind(kind) || !Notification.isSupported()) return;
+  new Notification({
+    title: 'SitWise',
+    body: POSTURE_ALERT_TEXT[kind],
+    silent: true,
+  }).show();
+}
+
 function registerIpc(): void {
   ipcMain.handle(IPC.getSettings, () => currentSettings());
   ipcMain.handle(IPC.setAutoStart, (_e, enabled: unknown) => setAutoStart(enabled === true));
   ipcMain.handle(IPC.setPaused, (_e, value: unknown) => setPaused(value === true));
   ipcMain.handle(IPC.saveRecording, (_e, filename: unknown, csv: unknown) => saveRecording(filename, csv));
   ipcMain.handle(IPC.deleteRecording, (_e, filename: unknown) => deleteRecording(filename));
+  ipcMain.handle(IPC.showPostureAlert, (_e, kind: unknown) => showPostureAlert(kind));
 }
 
 app.on('before-quit', () => {
