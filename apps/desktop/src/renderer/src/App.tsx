@@ -6,7 +6,7 @@ import { useCamera } from './hooks/useCamera';
 import { useMediaPipe } from './hooks/useMediaPipe';
 import { useMetricsUpload } from './hooks/useMetricsUpload';
 import { useRecording } from './hooks/useRecording';
-import { Dashboard } from './Dashboard';
+
 import { POSTURE_TEXT, predictModel, ruleSentence } from './modelRunner';
 import type { PanelDay } from './panel';
 
@@ -193,6 +193,11 @@ export function App() {
                 {live && noseShoulderDrop != null && (
                   <> Baş farkı {(noseShoulderDrop - calibration.profile.noseShoulderDropMean).toFixed(2)}.</>
                 )}
+                <ul>
+                  {deskAdvice(calibration.profile).map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
               </div>
             )}
             {calibration.phase === 'rejected' && calibration.reason === 'slouch' && (
