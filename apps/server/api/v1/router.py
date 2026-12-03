@@ -9,6 +9,7 @@ from api.v1.routers import (
     alerts,
     auth,
     calibration,
+    feedback,
     metrics,
     sessions,
     summaries,
@@ -21,6 +22,7 @@ api_v1_router.include_router(auth.router)
 api_v1_router.include_router(sessions.router)
 api_v1_router.include_router(metrics.router)
 api_v1_router.include_router(alerts.router)
+api_v1_router.include_router(feedback.router)
 api_v1_router.include_router(summaries.router)
 api_v1_router.include_router(calibration.router)
 api_v1_router.include_router(thresholds.router)
