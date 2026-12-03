@@ -1,6 +1,6 @@
 {
   "name": "@sitwise/desktop",
-  "version": "0.0.1",
+  "version": "0.5.0",
   "private": true,
   "description": "SitWise masaüstü istemcisi (Electron + React + Vite + TypeScript)",
   "main": "./out/main/index.js",
