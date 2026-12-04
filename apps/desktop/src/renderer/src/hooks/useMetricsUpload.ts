@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { login, sendAlert, sendFalseAlert, sendMetrics, startSession, DEFAULT_API_BASE } from '../apiClient';
+import {
+  fetchDailySummary,
+  fetchSessionMetrics,
+  fetchSessions,
+  login,
+  sendAlert,
+  sendFalseAlert,
+  sendMetrics,
+  startSession,
+  DEFAULT_API_BASE,
+} from '../apiClient';
 import { falseClick, postureAlertRecord } from '../falseAlert';
+import { buildPanel, localDateString, startOfLocalDay, type DaySample, type PanelDay } from '../panel';
 import {
   addReading,
   createMetricsBuffer,
@@ -171,6 +182,63 @@ export function useMetricsUpload(live: boolean, reading: LiveMetrics | null, fra
     return { ok: true };
   };
 
+  const loadToday = async (): Promise<{ ok: true; day: PanelDay } | { ok: false; message: string }> => {
+    const token = tokenRef.current;
+    if (!token) return { ok: false, message: 'Önce sunucu kartından giriş yap.' };
+    const now = new Date();
+    const summary = await fetchDailySummary(baseUrlRef.current, token, localDateString(now));
+    if (!summary.ok) {
+      if (summary.unauthorized) {
+        tokenRef.current = null;
+        sessionRef.current = null;
+        setSignedIn(false);
+      }
+      return { ok: false, message: summary.message };
+    }
+    const sessions = await fetchSessions(baseUrlRef.current, token);
+    if (!sessions.ok) return { ok: false, message: sessions.message };
+    const start = startOfLocalDay(now);
+    const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+    const overlapping = sessions.sessions.filter((session) => {
+      const started = new Date(session.started_at).getTime();
+      const ended = session.ended_at ? new Date(session.ended_at).getTime() : now.getTime();
+      return started < end.getTime() && ended >= start.getTime();
+    });
+    const samples: DaySample[] = [];
+    for (const session of overlapping) {
+      const page = await fetchSessionMetrics(
+        baseUrlRef.current,
+        token,
+        session.id,
+        start.toISOString(),
+        end.toISOString(),
+      );
+      if (!page.ok) return { ok: false, message: page.message };
+      samples.push(
+        ...page.samples.map((sample) => ({
+          ts: sample.ts,
+          neckRatio: sample.neck_ratio,
+          shoulderTilt: sample.shoulder_tilt,
+          distanceCm: sample.distance_cm,
+          state: sample.state,
+        })),
+      );
+    }
+    return {
+      ok: true,
+      day: buildPanel(
+        {
+          score: summary.body.score,
+          goodMinutes: summary.body.good_minutes,
+          alertCount: summary.body.alert_count,
+          avgBlink: summary.body.avg_blink,
+        },
+        samples,
+        now,
+      ),
+    };
+  };
+
   return {
     baseUrl,
     setBaseUrl,
@@ -184,5 +252,6 @@ export function useMetricsUpload(live: boolean, reading: LiveMetrics | null, fra
     signIn,
     savePostureAlert,
     markAlertFalse,
+    loadToday,
   };
 }

@@ -53,6 +53,23 @@ export async function postJson<T>(
   }
 }
 
+export async function getJson<T>(
+  baseUrl: string,
+  path: string,
+  token: string,
+): Promise<{ ok: true; body: T } | ApiFailure> {
+  try {
+    const response = await fetch(`${trimBase(baseUrl)}${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (response.ok) return { ok: true, body: (await response.json()) as T };
+    const retry = response.status >= 500 || response.status === 429;
+    return { ok: false, retry, unauthorized: response.status === 401, message: await errorMessage(response) };
+  } catch {
+    return { ok: false, retry: true, unauthorized: false, message: 'Sunucuya ulaşılamadı.' };
+  }
+}
+
 export async function login(
   baseUrl: string,
   email: string,
@@ -103,4 +120,53 @@ export async function sendFalseAlert(
   const result = await postJson<unknown>(baseUrl, '/api/v1/feedback', click, token);
   if (!result.ok) return result;
   return { ok: true };
+}
+
+export type DailySummaryBody = {
+  score: number;
+  good_minutes: number;
+  alert_count: number;
+  avg_blink: number;
+};
+
+export async function fetchDailySummary(
+  baseUrl: string,
+  token: string,
+  date: string,
+): Promise<{ ok: true; body: DailySummaryBody } | ApiFailure> {
+  return getJson<DailySummaryBody>(baseUrl, `/api/v1/summaries/daily?date=${date}`, token);
+}
+
+export type SessionRow = { id: string; started_at: string; ended_at: string | null };
+
+export async function fetchSessions(
+  baseUrl: string,
+  token: string,
+): Promise<{ ok: true; sessions: SessionRow[] } | ApiFailure> {
+  const result = await getJson<{ sessions: SessionRow[] }>(baseUrl, '/api/v1/sessions/?limit=100', token);
+  if (!result.ok) return result;
+  return { ok: true, sessions: result.body.sessions };
+}
+
+export type MetricRow = {
+  ts: string;
+  neck_ratio: number;
+  shoulder_tilt: number;
+  distance_cm: number;
+  state: string;
+};
+
+export async function fetchSessionMetrics(
+  baseUrl: string,
+  token: string,
+  sessionId: string,
+  start: string,
+  end: string,
+): Promise<{ ok: true; samples: MetricRow[]; total: number } | ApiFailure> {
+  const path =
+    `/api/v1/metrics/?session_id=${encodeURIComponent(sessionId)}` +
+    `&start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}&limit=1000`;
+  const result = await getJson<{ samples: MetricRow[]; total: number }>(baseUrl, path, token);
+  if (!result.ok) return result;
+  return { ok: true, samples: result.body.samples, total: result.body.total };
 }

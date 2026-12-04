@@ -6,9 +6,12 @@ import { useCamera } from './hooks/useCamera';
 import { useMediaPipe } from './hooks/useMediaPipe';
 import { useMetricsUpload } from './hooks/useMetricsUpload';
 import { useRecording } from './hooks/useRecording';
-import { emptyAlertMemory, observeAlert } from './alert';
-import { POSTURE_TEXT, predictModel, ruleSentence } from './modelRunner';
 import { POSTURE_ALERT_TEXT } from '../../shared/postureAlert';
+import { emptyAlertMemory, observeAlert } from './alert';
+import { Dashboard } from './Dashboard';
+import { deskAdvice } from './deskAdvice';
+import { POSTURE_TEXT, predictModel, ruleSentence } from './modelRunner';
+import type { PanelDay } from './panel';
 
 /**
  * SW-007 iskelet arayüzü ve SW-008 MediaPipe FPS / çıkarım ölçümü.
@@ -111,6 +114,35 @@ export function App() {
     setAlertNote('Yanlış uyarı sunucuya kaydedildi.');
   };
 
+  const [view, setView] = useState<'panel' | 'live'>('panel');
+  const [panelDay, setPanelDay] = useState<PanelDay | null>(null);
+  const [panelNote, setPanelNote] = useState<string | null>(null);
+  const loadTodayRef = useRef(upload.loadToday);
+  loadTodayRef.current = upload.loadToday;
+
+  const refreshPanel = () => {
+    if (!upload.signedIn) {
+      setPanelDay(null);
+      setPanelNote(null);
+      return;
+    }
+    setPanelNote(null);
+    void loadTodayRef.current().then((result) => {
+      if (!result.ok) {
+        setPanelNote(result.message);
+        return;
+      }
+      setPanelDay(result.day);
+    });
+  };
+
+  useEffect(() => {
+    if (view !== 'panel') return;
+    refreshPanel();
+    // The loader identity changes every render. The ref keeps this to one fetch per view or sign-in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, upload.signedIn]);
+
   const togglePause = async () => setSettings(await window.sitwise.setPaused(!paused));
   const toggleAutoStart = async () => settings && setSettings(await window.sitwise.setAutoStart(!settings.autoStart));
 
@@ -121,15 +153,30 @@ export function App() {
           <span className="logo" aria-hidden>
             ◉
           </span>
-          SitWise <span className="muted">· geliştirici görünümü</span>
+          SitWise
         </div>
         <div className="topbar-actions">
+          <button type="button" onClick={() => setView('panel')}>
+            Panel
+          </button>
+          <button type="button" onClick={() => setView('live')}>
+            Ölçüm
+          </button>
           <span className={`pill ${paused ? 'pill-warn' : 'pill-ok'}`}>{paused ? 'Duraklatıldı' : 'İzleniyor'}</span>
           <button onClick={togglePause}>{paused ? 'Devam et' : 'Duraklat'}</button>
         </div>
       </header>
 
-      <main className="layout">
+      {view === 'panel' && (
+        <Dashboard
+          signedIn={upload.signedIn}
+          day={panelDay}
+          note={panelNote}
+          onRefresh={refreshPanel}
+          onOpenLive={() => setView('live')}
+        />
+      )}
+      <main className={view === 'panel' ? 'layout live-kept' : 'layout'}>
         <section className="stage">
           <div className="video-wrap">
             <video ref={videoRef} className="mirror" playsInline muted />
@@ -212,6 +259,11 @@ export function App() {
                 {live && noseShoulderDrop != null && (
                   <> Baş farkı {(noseShoulderDrop - calibration.profile.noseShoulderDropMean).toFixed(2)}.</>
                 )}
+                <ul>
+                  {deskAdvice(calibration.profile).map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
               </div>
             )}
             {calibration.phase === 'rejected' && calibration.reason === 'slouch' && (

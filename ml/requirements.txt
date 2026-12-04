@@ -2,4 +2,6 @@ scikit-learn==1.9.1
 lightgbm==4.6.0
 mediapipe==0.10.21
 opencv-python-headless==4.11.0.86
+onnx==1.17.0
+onnxruntime==1.20.1
 
