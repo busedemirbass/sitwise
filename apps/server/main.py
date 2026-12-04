@@ -12,7 +12,7 @@ from api.v1.router import api_v1_router
 # Uygulama nesnesi (main dalındaki temel ayarlar korunarak)
 # ---------------------------------------------------------------------------
 
-app = FastAPI(title="SitWise Server", version="0.1.0")
+app = FastAPI(title="SitWise Server", version="0.5.0")
 
 origins = [
     "http://localhost:3000",
