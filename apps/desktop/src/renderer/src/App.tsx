@@ -6,7 +6,10 @@ import { useCamera } from './hooks/useCamera';
 import { useMediaPipe } from './hooks/useMediaPipe';
 import { useMetricsUpload } from './hooks/useMetricsUpload';
 import { useRecording } from './hooks/useRecording';
-
+import { POSTURE_ALERT_TEXT } from '../../shared/postureAlert';
+import { emptyAlertMemory, observeAlert } from './alert';
+import { Dashboard } from './Dashboard';
+import { deskAdvice } from './deskAdvice';
 import { POSTURE_TEXT, predictModel, ruleSentence } from './modelRunner';
 import type { PanelDay } from './panel';
 
@@ -57,6 +60,59 @@ export function App() {
     live && neckRatio != null && shoulderTilt != null && noseShoulderDrop != null
       ? ruleSentence(neckRatio, shoulderTilt, noseShoulderDrop, calibration.profile?.noseShoulderDropMean ?? null)
       : null;
+  const alertsOn = live && calibration.phase !== 'running' && recording.phase !== 'running';
+  const alertMemory = useRef(emptyAlertMemory);
+  const [lastAlert, setLastAlert] = useState<string | null>(null);
+  const [alertId, setAlertId] = useState<string | null>(null);
+  const [alertNote, setAlertNote] = useState<string | null>(null);
+  const [markedFalse, setMarkedFalse] = useState(false);
+  const saveAlertRef = useRef(upload.savePostureAlert);
+  saveAlertRef.current = upload.savePostureAlert;
+  const pendingSave = useRef<Promise<string | null> | null>(null);
+
+  useEffect(() => {
+    if (!alertsOn) {
+      alertMemory.current = emptyAlertMemory;
+      return;
+    }
+    if (!guess) return;
+    const decision = observeAlert(alertMemory.current, guess.posture, guess.probability, Date.now());
+    alertMemory.current = decision.memory;
+    if (!decision.notify) return;
+    setLastAlert(POSTURE_ALERT_TEXT[decision.notify]);
+    setAlertId(null);
+    setMarkedFalse(false);
+    setAlertNote(null);
+    void window.sitwise.showPostureAlert(decision.notify);
+    pendingSave.current = saveAlertRef.current().then((saved) => {
+      if (!saved.ok) {
+        setAlertNote(saved.message);
+        return null;
+      }
+      setAlertId(saved.alertId);
+      return saved.alertId;
+    });
+  }, [alertsOn, frameSeq, guess]);
+
+  const markFalse = async () => {
+    let id = alertId ?? (await pendingSave.current);
+    if (!id) {
+      const saved = await upload.savePostureAlert();
+      if (!saved.ok) {
+        setAlertNote(saved.message);
+        return;
+      }
+      id = saved.alertId;
+      setAlertId(id);
+    }
+    const marked = await upload.markAlertFalse(id);
+    if (!marked.ok) {
+      setAlertNote(marked.message);
+      return;
+    }
+    setMarkedFalse(true);
+    setAlertNote('Yanlış uyarı sunucuya kaydedildi.');
+  };
 
   const [view, setView] = useState<'panel' | 'live'>('panel');
   const [panelDay, setPanelDay] = useState<PanelDay | null>(null);
@@ -160,6 +216,16 @@ export function App() {
               <dd>{rule ?? '—'}</dd>
               <dt>Model</dt>
               <dd>{guess ? POSTURE_TEXT[guess.posture] : '—'}</dd>
+              <dt>Son uyarı</dt>
+              <dd>
+                {lastAlert ?? '—'}
+                {lastAlert && !markedFalse && (
+                  <button type="button" onClick={() => void markFalse()} style={{ marginLeft: 8 }}>
+                    Yanlış uyarı
+                  </button>
+                )}
+                {alertNote && <div className="small">{alertNote}</div>}
+              </dd>
               <dt>Model mesafesi</dt>
               <dd>{guess ? `${Math.round(guess.distanceCm)} cm` : '—'}</dd>
               <dt>Baş yüksekliği</dt>

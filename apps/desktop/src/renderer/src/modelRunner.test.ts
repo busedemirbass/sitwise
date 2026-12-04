@@ -8,6 +8,7 @@ test('the app model matches the Python weights on the stored checks', () => {
   for (const check of shippedChecks) {
     const guess = predictModel(check.neckRatio, check.shoulderTilt, check.noseShoulderDrop, check.distanceCm);
     assert.equal(guess.posture, check.posture);
+    assert.ok(guess.probability > 0 && guess.probability <= 1);
     assert.ok(Math.abs(guess.distanceCm - check.distanceCmOut) < 1e-4);
   }
 });

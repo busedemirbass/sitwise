@@ -1,3 +1,4 @@
+import type { FalseClick, StoredAlert } from './falseAlert';
 import type { MetricSample } from './metricsBuffer';
 
 export const DEFAULT_API_BASE = 'http://127.0.0.1:8000';
@@ -99,6 +100,26 @@ export async function sendMetrics(
   );
   if (!result.ok) return result;
   return { ok: true, accepted: result.body.accepted };
+}
+
+export async function sendAlert(
+  baseUrl: string,
+  token: string,
+  alert: StoredAlert,
+): Promise<{ ok: true; alertId: string } | ApiFailure> {
+  const result = await postJson<{ alert_id: string }>(baseUrl, '/api/v1/alerts', alert, token);
+  if (!result.ok) return result;
+  return { ok: true, alertId: result.body.alert_id };
+}
+
+export async function sendFalseAlert(
+  baseUrl: string,
+  token: string,
+  click: FalseClick,
+): Promise<{ ok: true } | ApiFailure> {
+  const result = await postJson<unknown>(baseUrl, '/api/v1/feedback', click, token);
+  if (!result.ok) return result;
+  return { ok: true };
 }
 
 export type DailySummaryBody = {
